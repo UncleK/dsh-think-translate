@@ -175,6 +175,20 @@ it('does not let a result already in flight repopulate the Host cache after swit
   assert.equal(calls, 2)
 })
 
+it('keeps the completed cache namespace for checkbox changes through the Host settings route', async t => {
+  const h = await host(t, config())
+  const before = (await h.request('/_xlate/context')).body
+  const toggle = await h.request('/_xlate/config', { providers: { custom: { enabled: false } } })
+  assert.equal(toggle.status, 200)
+  assert.notEqual(toggle.body.cacheNamespace, before.cacheNamespace)
+  assert.equal(toggle.body.completedCacheNamespace, before.completedCacheNamespace)
+  const current = (await h.request('/_xlate/context')).body
+  assert.equal(current.completedCacheNamespace, before.completedCacheNamespace)
+  const edited = await h.request('/_xlate/config', { providers: { custom: { model: 'second' } } })
+  assert.equal(edited.status, 200)
+  assert.notEqual(edited.body.completedCacheNamespace, before.completedCacheNamespace)
+})
+
 it('serializes concurrent configuration edits without losing a model change or saved key', async t => {
   const h = await host(t, config())
   await h.request('/_xlate/config')
