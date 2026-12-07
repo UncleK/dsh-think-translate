@@ -57,6 +57,24 @@ it('changes cache namespaces for model, routing, key reference and recipe settin
   assert.equal(translationNamespace({ ...cfg, localModel: { idleMinutes: 10 } }), initial)
 })
 
+it('keeps completed translations only for provider enablement changes', () => {
+  const cfg = { chain: ['a', 'b'], fallback: { enabled: false, chain: [] },
+    providers: { a: { enabled: true, type: 'openai', model: 'first', apiKeyRef: 'key-a' } } }
+  const completed = { completed: true }
+  const initial = translationNamespace(cfg, 0, completed)
+  const disabled = structuredClone(cfg)
+  disabled.providers.a.enabled = false
+  assert.equal(translationNamespace(disabled, 0, completed), initial)
+  assert.notEqual(translationNamespace(disabled), translationNamespace(cfg))
+  for (const change of [c => c.providers.a.model = 'second', c => c.chain.reverse(),
+    c => c.providers.a.apiKeyRef = 'key-b', c => c.glossary = { enabled: false }]) {
+    const next = structuredClone(cfg)
+    change(next)
+    assert.notEqual(translationNamespace(next, 0, completed), initial)
+  }
+  assert.notEqual(translationNamespace(cfg, 1, completed), initial)
+})
+
 it('detects effective official enablement without confusing installation, disabled groups or failed fibers', () => {
   const name = '@deepseek-ai/dsh-experimental-client-ui-cot-translation'
   let rows = []
