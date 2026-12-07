@@ -39,6 +39,36 @@ it('reuses persisted translations across clients but invalidates them on a provi
   assert.equal(second.calls(), 1)
 })
 
+it('keeps completed translations when a channel is disabled and sends only new text to the new route', async () => {
+  const c = client()
+  const original = 'Read the build output.'
+  c.context({ cacheNamespace: 'all-channels', completedCacheNamespace: 'same-models', officialEnabled: false })
+  c.translate(async () => ({ ok: true, text: '第一段译文', cacheNamespace: 'all-channels' }))
+  assert.equal((await c.box.requestTranslate(original, 'zh-CN')).text, '第一段译文')
+  c.context({ cacheNamespace: 'local-only', completedCacheNamespace: 'same-models', officialEnabled: false })
+  c.translate(async () => ({ ok: true, text: '本地模型译文', cacheNamespace: 'local-only' }))
+  assert.equal((await c.box.requestTranslate(original, 'zh-CN')).text, '第一段译文')
+  assert.equal(c.calls(), 1)
+  assert.equal((await c.box.requestTranslate('Read the new input.', 'zh-CN')).text, '本地模型译文')
+  assert.equal(c.calls(), 2)
+
+  const reloaded = client(c.storage)
+  reloaded.context({ cacheNamespace: 'local-only', completedCacheNamespace: 'same-models', officialEnabled: false })
+  assert.equal((await reloaded.box.requestTranslate(original, 'zh-CN')).text, '第一段译文')
+  assert.equal(reloaded.calls(), 0)
+})
+
+it('reuses a prior-version cache entry following a toggle when both namespaces have been verified', async () => {
+  const original = 'Read the build output.'
+  const storage = new Map([['dsh-xlate-cache:v6:zh-CN|model-a|' + original,
+    JSON.stringify({ ok: true, text: '以前的译文', cacheNamespace: 'model-a' })]])
+  const c = client(storage)
+  c.box.acceptTranslationContext({ cacheNamespace: 'model-a', completedCacheNamespace: 'same-models', officialEnabled: false })
+  c.context({ cacheNamespace: 'local-only', completedCacheNamespace: 'same-models', officialEnabled: false })
+  assert.equal((await c.box.requestTranslate(original, 'zh-CN')).text, '以前的译文')
+  assert.equal(c.calls(), 0)
+})
+
 it('ignores an old in-flight result after another window changes the model', async () => {
   const c = client()
   let release

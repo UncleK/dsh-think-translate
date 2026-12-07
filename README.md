@@ -134,7 +134,7 @@ Your first choice → next enabled provider → … → originals if all fail
 - An `apiKeyEnv` key is resolved at request time; resolved credentials are never written back to plugin configuration.
 - Manually entered keys are saved through DSH credentials; plugin configuration stores references only. Legacy literal keys migrate when that service is available. Unavailable storage rejects new literal-key saves; a failed migration retains the previous configuration.
 - Configuration responses never contain saved key values. Leave an edited key field blank to retain it; explicitly select “Remove saved key” to delete it. DSH owns credential-file access protection; this is not OS-keychain encryption.
-- Successful translations persist in the current browser, separated by provider, model and translation configuration. Configuration changes invalidate old results, including requests already in flight. Cache-version upgrades retain preferences.
+- Successful translations persist in the current browser. Enabling or disabling a channel keeps completed translations and routes new text through the enabled channels. Changing a model, endpoint, credential, provider order or glossary invalidates prior results. Cache-version upgrades retain preferences.
 - Failures cool down in host memory for 30 seconds, then subsequent translation requests can retry. Clearly wrong-language results try the next provider.
 - Language detection skips text already recognized as the target language; explicit provider tests still make a real request.
 
