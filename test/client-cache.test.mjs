@@ -14,14 +14,15 @@ function client(storage = new Map()) {
     fnv: value => value, recordCheck: () => {}, sleepMs: async () => {},
     localStorage: { get length() { return storage.size }, key: i => [...storage.keys()][i],
       getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
-    fetchWithTimeout: async (url, options) => {
+    fetchWithTimeout: async (url, options, ms, read) => {
       assert.ok(['/_xlate/context', '/_xlate/translate'].includes(url))
       const value = url === '/_xlate/context' ? { ...context } : (++calls, await translate(JSON.parse(options.body)))
-      return { ok: true, json: async () => value }
+      const response = { ok: true, json: async () => value }
+      return read ? read(response) : response
     },
   })
   vm.runInContext(section('var mem = new Map();', 'var providerChecks = {}'), box)
-  vm.runInContext(section('async function hostAttempt(', 'function useXlate('), box)
+  vm.runInContext(section('function readJsonResponse(', 'function useXlate('), box)
   return { box, storage, calls: () => calls, context: value => { context = value }, translate: fn => { translate = fn } }
 }
 
@@ -110,7 +111,7 @@ it('deduplicates requests and refuses results carrying a different Host namespac
 it('keeps newer configuration responses authoritative over an older context read', async () => {
   const c = client()
   let release
-  c.box.fetchWithTimeout = async () => ({ ok: true, json: () => new Promise(resolve => { release = resolve }) })
+  c.box.fetchWithTimeout = async (url, options, ms, read) => read({ ok: true, json: () => new Promise(resolve => { release = resolve }) })
   const read = c.box.refreshTranslationContext()
   await new Promise(resolve => setImmediate(resolve))
   c.box.acceptTranslationContext({ cacheNamespace: 'model-b', officialEnabled: true })
@@ -138,4 +139,33 @@ it('reuses explicitly fixed foreign-language terms without treating them as a wr
   const second = client(c.storage)
   assert.equal((await second.box.requestTranslate('Translate the product name.', 'zh-CN')).text, phrase)
   assert.equal(second.calls(), 0)
+})
+
+it('lets the shared context request expire even when the response body ignores cancellation', async () => {
+  const c = client()
+  const timers = new Map()
+  let nextTimer = 0, calls = 0, signal
+  Object.assign(c.box, {
+    AbortController,
+    setTimeout: fn => { timers.set(++nextTimer, fn); return nextTimer },
+    clearTimeout: id => timers.delete(id),
+    fetch: async (url, options) => {
+      assert.equal(url, '/_xlate/context')
+      signal = options.signal
+      calls++
+      return { ok: true, json: calls === 1 ? () => new Promise(() => {}) : async () => ({ cacheNamespace: 'recovered' }) }
+    },
+  })
+  vm.runInContext(section('function fetchWithTimeout(', 'async function hostAttempt('), c.box)
+  const pending = c.box.refreshTranslationContext()
+  assert.equal(c.box.refreshTranslationContext(), pending)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.equal(calls, 1)
+  assert.equal(timers.size, 1)
+  timers.values().next().value()
+  await assert.rejects(pending, { name: 'TimeoutError' })
+  assert.equal(signal.aborted, true)
+  assert.equal(timers.size, 0)
+  assert.equal((await c.box.refreshTranslationContext()).cacheNamespace, 'recovered')
+  assert.equal(timers.size, 0)
 })

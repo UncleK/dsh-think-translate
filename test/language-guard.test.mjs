@@ -160,3 +160,17 @@ it('a browser connected to an older Host refuses a wrong-language success', asyn
   vm.runInContext(section(client,'async function hostAttempt(','function requestTranslate('),box)
   await assert.rejects(box.hostAttempt('Check the configuration.','zh-CN'),/language mismatch/)
 })
+
+it('recognizes common English reasoning openers without relaxing code protection', () => {
+  for (const text of [
+    'Let me inspect the configuration in /workspace/config.json',
+    'For the next step we should verify the output.',
+    'If we need more evidence then I should read the report.',
+  ]) {
+    assert.equal(needsTranslate(text, 'zh-CN'), true, text)
+    assert.equal(browser.needsTranslate(text, 'zh-CN'), true, text)
+  }
+  const code = 'let result = await loadConfiguration();'
+  assert.equal(needsTranslate(code, 'zh-CN'), false)
+  assert.equal(browser.needsTranslate(code, 'zh-CN'), false)
+})

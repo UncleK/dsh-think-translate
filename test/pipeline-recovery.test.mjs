@@ -183,7 +183,8 @@ function pipeline() {
   let now = 100000, recovered = false, hostCalls = 0, directCalls = 0, writes = 0
   const sandbox = vm.createContext({ glossaryEntriesForTarget, translateWithGlossary, splitGlossaryText, structuredCloneSafe: value => JSON.parse(JSON.stringify(value)), configGeneration: 0, translationContext: cfg => ({ cacheNamespace: translationNamespace(cfg), officialEnabled: false }),
     Date: { now: () => now }, Map, Promise, translationLanguageError,
-    fetchWithTimeout: async () => ({ ok: true, json: async () => ({ cacheNamespace: 'test-context', officialEnabled: false }) }),
+    readJsonResponse: response => response.json(),
+    fetchWithTimeout: async (url, options, ms, read) => read({ ok: true, json: async () => ({ cacheNamespace: 'test-context', officialEnabled: false }) }),
     localStorage: { getItem: () => null, setItem: () => { writes++ } },
     fnv: value => value, needsTranslate: () => true, chunkText: value => [value], recordCheck: () => {},
     hostAttempt: async () => {
