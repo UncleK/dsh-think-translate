@@ -144,27 +144,33 @@ it('reuses explicitly fixed foreign-language terms without treating them as a wr
 it('lets the shared context request expire even when the response body ignores cancellation', async () => {
   const c = client()
   const timers = new Map()
-  let nextTimer = 0, calls = 0, signal
+  let nextTimer = 0, contextSignal
+  const routes = []
   Object.assign(c.box, {
     AbortController,
     setTimeout: fn => { timers.set(++nextTimer, fn); return nextTimer },
     clearTimeout: id => timers.delete(id),
     fetch: async (url, options) => {
-      assert.equal(url, '/_xlate/context')
-      signal = options.signal
-      calls++
-      return { ok: true, json: calls === 1 ? () => new Promise(() => {}) : async () => ({ cacheNamespace: 'recovered' }) }
+      routes.push(url)
+      if (routes.length === 1) {
+        contextSignal = options.signal
+        return { ok: true, json: () => new Promise(() => {}) }
+      }
+      return { ok: true, json: async () => ({ cacheNamespace: 'recovered', officialEnabled: true }) }
     },
   })
   vm.runInContext(section('function fetchWithTimeout(', 'async function hostAttempt('), c.box)
   const pending = c.box.refreshTranslationContext()
   assert.equal(c.box.refreshTranslationContext(), pending)
   await new Promise(resolve => setImmediate(resolve))
-  assert.equal(calls, 1)
+  assert.deepEqual(routes, ['/_xlate/context'])
   assert.equal(timers.size, 1)
   timers.values().next().value()
-  await assert.rejects(pending, { name: 'TimeoutError' })
-  assert.equal(signal.aborted, true)
+  const fallback = await pending
+  assert.equal(fallback.cacheNamespace, 'recovered')
+  assert.equal(fallback.officialEnabled, true)
+  assert.deepEqual(routes, ['/_xlate/context', '/_xlate/config'])
+  assert.equal(contextSignal.aborted, true)
   assert.equal(timers.size, 0)
   assert.equal((await c.box.refreshTranslationContext()).cacheNamespace, 'recovered')
   assert.equal(timers.size, 0)
