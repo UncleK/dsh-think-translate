@@ -276,3 +276,42 @@ it('allows a slow host chain to complete instead of imposing an 8-second browser
   assert.equal((await sandbox.hostAttempt('original', 'zh-CN')).text, 'translated')
   assert.ok(timeout >= 120000 + 15000, 'model loading plus local inference must fit the browser deadline')
 })
+
+it('retries a transient public translation request once and keeps model POSTs single-shot', async () => {
+  const methods = []
+  const box = vm.createContext({ isLoopback: () => false, getProxy: async () => 'http://proxy.test:8080',
+    setTimeout: callback => callback(), requestTextInfo: async (url, options) => {
+      methods.push(options.method)
+      assert.equal(options.proxy, 'http://proxy.test:8080')
+      if (methods.length === 2) return { text: 'translated' }
+      throw new Error('response aborted')
+    },
+  })
+  vm.runInContext(sourceBetween(host, 'const TRANSIENT_NETWORK', '// ---------------------------------------------------------------- providers'), box)
+  assert.equal(await box.curlGet('https://translation.test', 8000, true), 'translated')
+  await assert.rejects(box.curlPostJson('https://model.test', [], '{}'), /response aborted/)
+  assert.deepEqual(methods, ['GET', 'GET', 'POST'])
+})
+
+it('retries Google autodetection echoes as English only for mixed English and Chinese', async () => {
+  const source = 'The translation should keep the meaning of the quoted phrase 样例 and explain the result clearly.'
+  const languages = []
+  const box = vm.createContext({ curlGet: async url => {
+    const language = new URL(url).searchParams.get('sl')
+    languages.push(language)
+    return JSON.stringify([[[language === 'en' ? '译文保留了样例的含义并解释了结果。' : source]]])
+  } })
+  vm.runInContext(sourceBetween(host, 'function normalizedSource', 'async function bingSession'), box)
+  assert.equal(await box.viaGoogle(source, 'zh-CN'), '译文保留了样例的含义并解释了结果。')
+  assert.deepEqual(languages, ['auto', 'auto', 'en'])
+})
+
+it('packs long Bing requests without splitting an emoji or a glossary token', () => {
+  const box = vm.createContext()
+  vm.runInContext(sourceBetween(host, 'const BING_CHUNK', 'async function bingTranslateChunk'), box)
+  const text = 'a'.repeat(239) + '🧪' + 'b'.repeat(237) + 'ZXQG0QXZ tail。 Next sentence.'
+  const chunks = Array.from(box.bingChunks(text))
+  assert.equal(chunks.join(''), text)
+  assert.ok(chunks.every(chunk => chunk.length <= 240 && !/[\uD800-\uDBFF]$|^[\uDC00-\uDFFF]/.test(chunk)))
+  assert.ok(chunks.some(chunk => chunk.includes('ZXQG0QXZ')))
+})

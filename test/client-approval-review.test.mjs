@@ -141,8 +141,16 @@ function loadPlugin(dom, timers, observers, preferences, translate) {
   const calls = []
   const sandbox = {
     console,
-    setTimeout: function (fn) { timers.push(fn); return timers.length },
-    clearTimeout: function (id) { if (id) timers[id - 1] = null },
+    setTimeout: function (fn, ms) {
+      // DOM scans are flushed by the fixture. Network deadlines use real time.
+      if (ms >= 10000) return setTimeout(fn, ms).unref()
+      timers.push(fn)
+      return timers.length
+    },
+    clearTimeout: function (id) {
+      if (typeof id === 'number') timers[id - 1] = null
+      else clearTimeout(id)
+    },
     setInterval: function () { return 0 },
     clearInterval: function () {},
     localStorage: storage,

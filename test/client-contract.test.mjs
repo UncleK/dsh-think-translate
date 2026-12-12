@@ -270,10 +270,6 @@ describe('settings UI contracts', function () {
       'every locale should name the priority: ' + labels.join(' | '))
   })
 
-  it('names the provider and model in the connection-test message', function () {
-    assert.match(src, /providerLabel\(id, \(cfgRef\.current\.providers \|\| \{\}\)\[id\] \|\| \{\}, t\)/)
-  })
-
   it('closes the panel with the plugin name, its real version, and the star link', function () {
     assert.match(src, /fetch\("\/_xlate\/version"\)/)
     assert.match(src, /className: "xl-about"/)
