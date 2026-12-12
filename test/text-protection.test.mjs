@@ -865,10 +865,13 @@ it('sends the flag from the real client and gets a whole message with a list par
       bodies.push(JSON.parse(options.body))
       return { ok: true, json: async () => host.handle(bodies[bodies.length - 1]) }
     },
-    fetchWithTimeout: async (...args) => box.fetch(...args),
+    fetchWithTimeout: async (url, options, ms, read) => {
+      const response = await box.fetch(url, options)
+      return read ? read(response) : response
+    },
   })
   vm.runInContext(between('var mem = new Map();', 'var providerChecks = {}'), box)
-  vm.runInContext(between('async function hostAttempt(', 'function useXlate('), box)
+  vm.runInContext(between('function readJsonResponse(', 'function useXlate('), box)
   const result = await box.requestTranslate(nestedMessage, 'zh-CN')
   assert.equal(result.ok, true)
   assert.equal(bodies[0].nestedLists, true)
@@ -934,10 +937,13 @@ it('keeps the original after Host failure without any direct browser request', a
       return { ok: true, json: async () => ({ ok: false, error: 'No enabled provider', retryAt: Date.now() + 30000 }) }
     },
     sleepMs: async () => {},
-    fetchWithTimeout: async (...args) => box.fetch(...args),
+    fetchWithTimeout: async (url, options, ms, read) => {
+      const response = await box.fetch(url, options)
+      return read ? read(response) : response
+    },
   })
   vm.runInContext(between('var mem = new Map();', 'var providerChecks = {}'), box)
-  vm.runInContext(between('async function hostAttempt(', 'function useXlate('), box)
+  vm.runInContext(between('function readJsonResponse(', 'function useXlate('), box)
   const result = await box.requestTranslate('Original sample.', 'zh-CN')
   assert.equal(result.ok, false)
   assert.equal(result.text, 'Original sample.')
