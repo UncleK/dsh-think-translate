@@ -325,7 +325,7 @@ async function mountPanel(config, scanConfig, officialTodoFirst = null, preferen
 
   const tree = await runtime.mount(registered.section)
   return {
-    tree, calls, runtime, specs, entries, officialTodo, preferences: savedPreferences, windowListeners,
+    tree, calls, runtime, specs, entries, ctx, officialTodo, preferences: savedPreferences, windowListeners,
     refreshContext: () => sandbox.__contextTest.refresh(),
     dispose: function () { disposers.splice(0).reverse().forEach(function (dispose) { dispose() }) },
     renderView: function (name, key, props) {
@@ -606,6 +606,80 @@ describe('todo_write slot composition (issue #4)', function () {
       assert.match(textOf(panel.tree), /目标语言/, 'apply must reach settings registration and rendering')
     })
   }
+})
+
+describe('DSH 0.4 session-bound file mentions', function () {
+  const finalNode = { seq: 9, messageId: 'answer' }
+  const turn = { status: 'closed' }
+  const props = {
+    node: { location: { kind: 'step', turn }, data: {
+      status: 'settled', finalNode, blocks: [{ kind: 'text', text: 'Here is `plan.md`.' }],
+    } },
+    useTurnData: () => ({ closing: { finalNode } }),
+  }
+
+  it('binds the viewed session and uses the host-resolved path for opening and the context menu', async () => {
+    const seen = []
+    const panel = await mountPanel(configWith({}, []), null, null, {}, null, null,
+      { MarkdownText: p => { seen.push(p); return p.text } })
+    const slot = panel.specs.find(s => s.key === 'assistant-step')
+    const path = 'C:/work/plan.md'
+    let opened, gesture
+    panel.ctx.get = name => name === 'chatFileMentions' ? {
+      forClosing(owner, sessionId, trigger) {
+        assert.equal(sessionId, 'fork')
+        assert.equal(owner.turn, turn)
+        assert.equal(owner.seq, 9)
+        return { resolve: value => value === 'plan.md'
+          ? { open: () => owner.openFile(path), contextMenuProps: trigger(path) } : undefined }
+      },
+    } : undefined
+    await panel.renderView('conversation.chat.node', 'assistant-step', {
+      ...props, ...slot.inject('fork'), sessionId: 'fork', openFile: value => { opened = value },
+      useContextMenu: () => ({ getTriggerProps: read => ({ onContextMenu: () => { gesture = read() } }) }),
+    })
+    const link = seen[0].fileMentions.resolve('plan.md')
+    assert.equal(seen[0].fileMentions.resolve('other.md'), undefined)
+    link.open()
+    link.contextMenuProps.onContextMenu()
+    assert.equal(opened, path)
+    assert.equal(gesture.kind, 'file')
+    assert.equal(gesture.value.sessionId, 'fork')
+    assert.equal(gesture.value.path, path)
+  })
+
+  it('keeps links on both the translated and original Markdown without a context menu', async () => {
+    const seen = []
+    const panel = await mountPanel(configWith({}, []), null, null, { ans: true }, null,
+      () => ({ ok: true, text: '请查看 `plan.md`。', provider: 'test' }),
+      { MarkdownText: p => { seen.push(p); return p.text } })
+    const mentions = { resolve: () => undefined }
+    panel.ctx.get = () => ({ forClosing: (owner, id, trigger) => {
+      assert.equal(trigger, undefined)
+      return mentions
+    } })
+    const slot = panel.specs.find(s => s.key === 'assistant-step')
+    const tree = await panel.renderView('conversation.chat.node', 'assistant-step', { ...props, ...slot.inject('s') })
+    assert.match(textOf(tree), /请查看/)
+    assert.match(textOf(tree), /Here is/)
+    for (const p of seen.slice(-2)) assert.equal(p.fileMentions, mentions)
+  })
+
+  it('keeps legacy rendering without the service and skips non-closing steps', async () => {
+    const panel = await mountPanel(configWith({}, []))
+    const slot = panel.specs.find(s => s.key === 'assistant-step')
+    for (const get of [undefined, () => undefined]) {
+      panel.ctx.get = get
+      const tree = await panel.renderView('conversation.chat.node', 'assistant-step', { ...props, ...slot.inject('s') })
+      assert.match(textOf(tree), /Here is/)
+    }
+    let consulted = false
+    panel.ctx.get = () => ({ forClosing: () => { consulted = true } })
+    await panel.renderView('conversation.chat.node', 'assistant-step', {
+      ...props, ...slot.inject('s'), useTurnData: () => ({ closing: { finalNode: { seq: 10 } } }),
+    })
+    assert.equal(consulted, false)
+  })
 })
 
 describe('DSH 0.2 conversation component props', function () {
