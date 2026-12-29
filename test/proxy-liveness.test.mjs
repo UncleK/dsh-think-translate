@@ -93,10 +93,11 @@ it('stops using a cached proxy once its port closes, re-detects, and falls back 
   assert.equal(state.registryCalls, 2)
   assert.equal(state.probes, 2)
 
-  // After the cache expires, a new proxy is detected and probed again.
+  // The negative cache is short: after the user starts a proxy again, it is
+  // detected and probed after 30s instead of waiting the full ten minutes.
   const second = await startTcpServer(t)
   registryPort = second.port
-  clock.now += 10 * 60 * 1000
+  clock.now += 30 * 1000
   assert.equal(await box.getProxy(), 'http://127.0.0.1:' + second.port)
   assert.equal(state.registryCalls, 3)
   assert.equal(state.probes, 3)
