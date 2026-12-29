@@ -19,10 +19,24 @@ function sourceBetween(source, from, to) {
   return source.slice(start, end)
 }
 
+// These tests cover proxy parsing, not reachability: let every probe succeed
+// without opening a real socket.
+function reachableNet() {
+  return { connect() {
+    return {
+      setTimeout() {},
+      once(event, callback) { if (event === 'connect') callback() },
+      on() {},
+      destroy() {},
+    }
+  } }
+}
+
 it('prefers a Windows registry proxy even when its value names use lowercase', async () => {
   const sandbox = vm.createContext({
     process: { platform: 'win32', env: { HTTPS_PROXY: 'http://environment.test:8080' } },
     runProgram: async () => '    proxyEnable    REG_DWORD    0x1\r\n    proxyServer    REG_SZ    127.0.0.1:7890\r\n',
+    URL, net: reachableNet(),
   })
   vm.runInContext(sourceBetween(host, 'let proxyCache', '// curl remains necessary'), sandbox)
   assert.equal(await sandbox.getProxy(), 'http://127.0.0.1:7890')
@@ -44,6 +58,7 @@ it('uses the Windows environment proxy when the registry is disabled, missing, o
         if (registry === null) throw new Error('registry unavailable')
         return registry
       },
+      URL, net: reachableNet(),
     })
     vm.runInContext(sourceBetween(host, 'let proxyCache', '// curl remains necessary'), sandbox)
     assert.equal(await sandbox.getProxy(), expected)
