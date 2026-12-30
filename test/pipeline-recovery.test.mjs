@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import vm from 'node:vm'
-import { DEFAULT_HEADERS } from '../lib/transport.js'
+import { DEFAULT_HEADERS, isLoopback } from '../lib/transport.js'
 import { translationLanguageError } from '../lib/index.js'
 
 const host = readFileSync(new URL('../lib/index.js', import.meta.url), 'utf8')
@@ -315,4 +315,62 @@ it('packs long Bing requests without splitting an emoji or a glossary token', ()
   assert.equal(chunks.join(''), text)
   assert.ok(chunks.every(chunk => chunk.length <= 240 && !/[\uD800-\uDBFF]$|^[\uDC00-\uDFFF]/.test(chunk)))
   assert.ok(chunks.some(chunk => chunk.includes('ZXQG0QXZ')))
+})
+
+it('activates with modern, legacy or absent timers and still bounds subprocesses', async () => {
+  const { inject, apply } = await import('../lib/index.js')
+  for (const key of ['std:timer', 'timer', null]) {
+    const routes = new Map()
+    const services = { webServer: { register(route) { routes.set(route.path, route.handler); return () => {} } }, subprocess: {} }
+    if (key) services[key] = { timeout: async () => {} }
+    assert.ok(inject.every(name => services[name]), 'host must be able to activate the plugin')
+    apply({ get: name => services[name], effect: factory => factory() })
+    assert.ok(routes.has('/_xlate/translate') && routes.has('/_xlate/version'))
+    let terminated = false
+    const ctx = vm.createContext({ process, setTimeout, clearTimeout, timerRef: services[key],
+      subprocessRef: { resolveExecutable: async () => 'fixture', spawn: () => ({
+        done: new Promise(() => {}), terminate() { terminated = true },
+      }) } })
+    vm.runInContext(sourceBetween(host, 'async function workdir()', 'let proxyCache'), ctx)
+    await assert.rejects(ctx.runProgram('fixture', [], 5), /timeout/)
+    assert.ok(terminated)
+  }
+})
+
+it('refreshes closed local proxies without bypassing a still-configured proxy', async t => {
+  const net = await import('node:net')
+  const server = net.createServer(socket => socket.end())
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => { if (server.listening) server.close() })
+  let port = server.address().port, enabled = true, reads = 0, now = 10000, fail = false
+  const box = vm.createContext({ net, URL, isLoopback, setTimeout, clearTimeout, Date: { now: () => now },
+    process: { platform: 'win32', env: {} }, runProgram: async () => {
+      reads++
+      if (fail) throw new Error('registry unavailable')
+      return 'ProxyEnable REG_DWORD ' + (enabled ? '0x1' : '0x0') + '\nproxyServer REG_SZ 127.0.0.1:' + port
+    } })
+  vm.runInContext(sourceBetween(host, 'let proxyCache', '// curl remains necessary'), box)
+  const address = 'http://127.0.0.1:' + port
+  assert.equal(await box.getProxy(), address)
+  assert.equal(await box.getProxy(), address)
+  assert.equal(reads, 1)
+  enabled = false
+  now += 30000
+  assert.equal(await box.getProxy(), null)
+  enabled = true
+  now += 30000
+  assert.equal(await box.getProxy(), address)
+  await new Promise(resolve => server.close(resolve))
+  fail = true
+  assert.equal(await box.getProxy(), address)
+  fail = false
+  assert.equal(await box.getProxy(), address)
+  enabled = false
+  const before = reads
+  assert.deepEqual(await Promise.all(Array.from({ length: 8 }, () => box.getProxy())), Array(8).fill(null))
+  assert.equal(reads, before + 1)
+  now += 30000
+  enabled = true
+  port = port === 65535 ? 65534 : port + 1
+  assert.equal(await box.getProxy(), 'http://127.0.0.1:' + port)
 })

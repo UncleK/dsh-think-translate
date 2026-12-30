@@ -1,5 +1,15 @@
 # 维护笔记 / Maintenance Notes
 
+## 2026-12-30 — 1.2.30 候选，定时器和本地代理
+
+基于 1.2.29 的产品文件，审查 #30 b7bfff7 和 #32 95fcd25，关联 #31。使用 DSH 0.4.0-rc.1 依赖范围内的 Cordis 4.3.0 和 cordis-plugin-timer 1.4.0，在隔离 Context 提供模拟 webServer 和 subprocess。要求旧 timer 时 fiber 状态 0、路由 0 条，取消该硬依赖后状态 2、路由 11 条。本机 DSH 0.4.0-alpha.1 的 Cordis 配合旧服务、新服务模拟和无服务也分别注册 11 条。客户端只更新版本标记。
+
+在 test/pipeline-recovery.test.mjs 中模拟 Windows 代理设置并实际启停回环 TCP 监听。旧代码未激活、仍返回已关闭的代理。修复后端口关闭触发重新发现，八个并发请求共用一次查询。代理仍指定或查询失败时保留原路径，明确取消代理后直连。端口仍打开和直连状态均在 30 秒后重查。未用真实代理发送用户内容。两项新增用例修复前均失败，修复后通过。
+
+Windows Node 24.24.0 下 npm test 792 项全部通过，npm-packlist 的 26 个包内文件在测试前后路径和 SHA-256 一致。两份 PR 各自的八组 GitHub 测试均通过，见 [#30](https://github.com/UncleK/dsh-think-translate/actions/runs/52083165552) 和 [#32](https://github.com/UncleK/dsh-think-translate/actions/runs/52617564831)。详见[发行说明](releases/1.2.30.md)。
+
+使用同一个安装包在隔离的 DSH 0.4.0-alpha.1 Web（Edge）和原生 Electron 44.11.5（dsh-app://app/）中打开设置 → 思考链翻译，核对 1.2.30 并点击回环提供方的测试按钮。两端都显示“连通 ✓”，翻译接口均返回 HTTP 200、ok=true 和模拟译文“请检查网络连接并重试。”。没有用真实密钥或公网模型。安装包 26 个文件逐字节匹配两个 profile。两份 PR 的回归场景纳入 pipeline-recovery 测试，保留配置明确指定的代理，避免探测异常隐式直连。
+
 > 跨会话接力用:每排查一个坑,先记进来,下次从这续。
 
 ---

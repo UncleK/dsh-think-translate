@@ -100,6 +100,7 @@
     ],
     "changesTitle": "Recent changes and compatibility",
     "changes": [
+      "**1.2.30** Restores plugin activation with the new DSH timer service and refreshes proxy settings when a local proxy stops. (#30, #31, #32)",
       "**1.2.29** Restores clickable inline references to delivered files and their context menus in DSH 0.4, in both translated answers and the original text.",
       "**1.2.26** Shows the DSH provider display name and configured model in translation settings, for example `OpenRouter · openrouter/free`.",
       "**1.2.25** Fixes Windows proxy detection for translation requests (#26).",
@@ -232,6 +233,7 @@
     ],
     "changesTitle": "最近の更新と互換性",
     "changes": [
+      "**1.2.30** DSH の新しいタイマーサービスでプラグインが起動するよう修正し、ローカルプロキシの停止時に設定を再取得します。 (#30, #31, #32)",
       "**1.2.29** DSH 0.4 で、翻訳した回答と原文の両方から、納品ファイルの名前をクリックして開いたり、右クリックメニューを使ったりできるようになりました。",
       "**1.2.21** タスクの連続更新で翻訳リクエストが増える問題を修正（#17）。500 ms 更新がなければ翻訳します。",
       "**1.2.20** 内蔵の技術用語集をワンクリックで有効化。60 件の用語と製品名を 9 言語に対応させ、カスタム訳を優先します。追加枠は独立し、一覧表示と無効化でもカスタム用語は保持されます。",
@@ -357,6 +359,7 @@
     ],
     "changesTitle": "최근 변경 및 호환성",
     "changes": [
+      "**1.2.30** 새 DSH 타이머 서비스에서 플러그인이 시작되도록 수정하고 로컬 프록시가 중지되면 설정을 다시 읽습니다. (#30, #31, #32)",
       "**1.2.29** DSH 0.4에서 번역된 답변과 원문 모두에 전달된 파일의 이름을 클릭해 열거나 우클릭 메뉴를 사용할 수 있도록 수정했습니다.",
       "**1.2.21** 작업이 빠르게 갱신될 때 번역 요청이 반복되는 문제를 수정했습니다(#17). 텍스트가 500ms 동안 바뀌지 않으면 번역합니다.",
       "**1.2.20** 클릭 한 번으로 켜는 기술 용어집을 추가합니다. 60개 용어와 제품명을 9개 언어로 제공하며 사용자 용어가 우선합니다. 추가 한도는 별도이고 미리 보거나 꺼도 사용자 용어는 유지됩니다.",
@@ -482,6 +485,7 @@
     ],
     "changesTitle": "Cambios recientes y compatibilidad",
     "changes": [
+      "**1.2.30** Restablece el inicio con el nuevo temporizador de DSH y actualiza la configuración al detenerse el proxy local. (#30, #31, #32)",
       "**1.2.29** En DSH 0.4 se pueden volver a abrir los archivos entregados y usar el menú contextual desde su nombre, tanto en la traducción como en el texto original.",
       "**1.2.21** Corrige las solicitudes repetidas de traducción al actualizar tareas rápidamente (#17). El texto se traduce tras 500 ms sin cambios.",
       "**1.2.20** añade un glosario técnico opcional de un clic con 60 términos y productos para los nueve idiomas. Las entradas propias tienen prioridad y límite independiente; permite consultar y desactivar sin borrarlas.",
@@ -607,6 +611,7 @@
     ],
     "changesTitle": "Mises à jour et compatibilité",
     "changes": [
+      "**1.2.30** Rétablit le démarrage avec le nouveau service de minuterie DSH et relit les paramètres à l’arrêt du proxy local. (#30, #31, #32)",
       "**1.2.29** Sous DSH 0.4, les noms des fichiers livrés sont à nouveau cliquables et leur menu contextuel est disponible dans la réponse traduite et le texte original.",
       "**1.2.21** Corrige les demandes de traduction répétées lors des mises à jour rapides des tâches (#17). Le texte est traduit après 500 ms sans changement.",
       "**1.2.20** ajoute un glossaire technique facultatif en un clic avec 60 termes et produits pour les neuf langues. Vos entrées sont prioritaires et gardent leur quota ; aperçu et désactivation sans les supprimer.",
@@ -732,6 +737,7 @@
     ],
     "changesTitle": "Änderungen und Kompatibilität",
     "changes": [
+      "**1.2.30** Das Plugin startet wieder mit dem neuen Timer-Dienst von DSH und liest die Einstellungen beim Stoppen des lokalen Proxys erneut ein. (#30, #31, #32)",
       "**1.2.29** In DSH 0.4 lassen sich bereitgestellte Dateien im übersetzten und im ursprünglichen Antworttext wieder per Klick auf den Dateinamen öffnen. Das Kontextmenü ist ebenfalls wieder verfügbar.",
       "**1.2.21** Behebt wiederholte Übersetzungsanfragen bei schnellen Aufgabenänderungen (#17). Die Übersetzung beginnt nach 500 ms ohne Änderung.",
       "**1.2.20** ergänzt ein optionales technisches Glossar mit einem Klick und 60 Begriffen und Produktnamen für neun Zielsprachen. Eigene Einträge haben Vorrang und ein eigenes Kontingent; Vorschau und Deaktivieren erhalten sie.",
@@ -857,6 +863,7 @@
     ],
     "changesTitle": "Изменения и совместимость",
     "changes": [
+      "**1.2.30** Исправлен запуск с новой службой таймеров DSH. При остановке локального прокси настройки считываются заново. (#30, #31, #32)",
       "**1.2.29** В DSH 0.4 имена переданных файлов снова открываются по нажатию и поддерживают контекстное меню как в переводе ответа, так и в оригинале.",
       "**1.2.21** Исправляет повторные запросы перевода при быстрых обновлениях задач (#17). Перевод начинается после 500 мс без изменений.",
       "**1.2.20** добавляет включаемый одним нажатием технический глоссарий из 60 терминов и названий продуктов для девяти языков. Ваши записи приоритетны и имеют отдельный лимит; просмотр и отключение их не удаляют.",
@@ -982,6 +989,7 @@
     ],
     "changesTitle": "Atualizações e compatibilidade",
     "changes": [
+      "**1.2.30** Restaura a inicialização com o novo serviço de temporizador do DSH e atualiza as configurações quando o proxy local para. (#30, #31, #32)",
       "**1.2.29** No DSH 0.4, os nomes dos arquivos entregues voltaram a ser clicáveis e o menu de contexto está disponível na resposta traduzida e no texto original.",
       "**1.2.21** Corrige solicitações repetidas de tradução quando as tarefas mudam rapidamente (#17). O texto é traduzido após 500 ms sem alterações.",
       "**1.2.20** adiciona um glossário técnico opcional de um clique com 60 termos e produtos nos nove idiomas. Suas entradas têm prioridade e limite independente; é possível consultar e desativar sem removê-las.",
